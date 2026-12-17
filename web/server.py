@@ -22,6 +22,7 @@ from agent.liquidations import LiquidationService
 from agent.watcher import WatcherService
 from web.atas_api import router as atas_router
 from web.elliott_api import router as elliott_router
+from web.practice import router as practice_router
 from web.chat import get_chat_history, stream_chat
 from web.schemas import (
     AnthropicKeyUpdate,
@@ -86,6 +87,7 @@ def _on_watcher_event(event: dict[str, Any]) -> None:
 _watcher.add_listener(_on_watcher_event)
 app.include_router(atas_router)
 app.include_router(elliott_router)
+app.include_router(practice_router)
 
 
 @app.get("/api/health")

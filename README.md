@@ -2,6 +2,15 @@
 
 Analisis asistido de crypto futures — Elliott Waves + Order Flow + scoring A+.
 
+## Empezá por Hoy
+
+En Windows hacé doble clic en **Hoy.bat**. Se abre [Hoy](http://127.0.0.1:8780/hoy).
+Clasificá una vela histórica de HYPE, compará tu respuesta con el volumen y guardá
+la revisión. La semana queda en este navegador con los módulos locales de
+`../reformattorio`. No requiere API key, Firebase ni abrir ATAS.
+
+[Reglas, minutos de clase y resultados reproducibles](notes/setup-rules/practica-curso.md)
+
 ## Superficies
 
 | Comando | Uso |
@@ -30,7 +39,7 @@ python -m pip install -r requirements.txt
 python main.py web
 ```
 
-Abre solo el browser en `http://127.0.0.1:8780/`. Si no queres que abra:
+Abre el browser en `http://127.0.0.1:8780/hoy`. El cockpit sigue en `/`. Si no queres que abra:
 `python main.py web --no-browser`. Puerto/host se cambian en `config.yaml` → `web`.
 
 **Primer uso:**

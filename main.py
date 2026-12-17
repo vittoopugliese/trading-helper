@@ -346,7 +346,7 @@ def web(
     web_cfg = cfg.get("web", {})
     h = host or web_cfg.get("host", "127.0.0.1")
     p = port or int(web_cfg.get("port", 8780))
-    url = f"http://{h}:{p}/"
+    url = f"http://{h}:{p}/hoy"
 
     if web_cfg.get("open_browser", True) and not no_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

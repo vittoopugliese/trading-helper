@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hoy · Práctica de mercado</title>
+  <link rel="stylesheet" href="/hoy.css">
+  <script defer src="/planning/state.js"></script>
+  <script defer src="/planning/storage.js"></script>
+  <script defer src="/hoy.js"></script>
+</head>
+<body>
+<main>
+  <header><strong>Reformattorio <span>/ Hoy</span></strong><a href="/">Abrir cockpit ↗</a></header>
+  <article>
+    <div class="line"><span id="day"></span><span id="progress">Práctica · 2 min</span></div>
+    <h1 id="title">¿Qué hizo la última vela?</h1>
+    <p id="instruction">Cargando la práctica local…</p>
+    <div id="exercise" hidden>
+      <figure>
+        <figcaption class="line"><b id="instrument"></b><span id="time"></span></figcaption>
+        <svg id="chart" viewBox="0 0 650 238" role="img" aria-label="Velas de cinco minutos y volumen. Última vela resaltada."></svg>
+        <div class="line" id="prices"></div>
+      </figure>
+      <div id="choices">
+        <button data-answer="ruptura">Ruptura</button>
+        <button data-answer="barrida">Barrida</button>
+        <button data-answer="dentro">Quedó dentro</button>
+      </div>
+      <div id="result" aria-live="polite" hidden>
+        <h2 id="verdict"></h2>
+        <p id="explanation"></p>
+        <p id="evidence"></p>
+        <label for="note">¿Qué mirarías mañana?</label>
+        <input id="note" maxlength="320" placeholder="Una idea para la próxima vela (opcional)">
+        <button id="save">Guardar y cerrar el día</button>
+      </div>
+    </div>
+    <p role="status" id="status"></p>
+    <details id="log"><summary id="count">Mi semana</summary><ol id="entries"></ol></details>
+    <details><summary>Cómo se decide</summary>
+      <p id="rule"></p>
+      <p>CriptoAcademy · Smart Money 2.3, 13:29–13:54. La clase distingue cuerpo y mecha. Usamos un rango móvil para poder repetir el ejercicio. Excluimos las velas que atraviesan ambos lados, abren afuera o salen y cierran justo en el borde.</p>
+      <p>Smart Money 2.8, 12:41–13:08. El POC previo es el precio que acumuló más volumen en el rango anterior. La clase elige el tramo a mano. Acá usamos las mismas velas que para los límites.</p>
+      <p>El volumen compara la vela con la media previa. El delta mide compras agresivas menos ventas agresivas. Solo ATAS aporta el detalle por precio. La práctica no da órdenes ni modifica el puntaje A+.</p>
+    </details>
+    <details><summary>Último cierre disponible</summary>
+      <p>Primero busca el último cierre de ATAS. Si falta, consulta Binance Futures y, sin conexión, usa la caché.</p>
+      <button id="refresh">Consultar HYPE · 5 min</button>
+      <p id="latest" role="status"></p>
+    </details>
+  </article>
+  <footer>Práctica histórica · Guardado local en este navegador · Sin sincronización en la nube</footer>
+</main>
+</body>
+</html>

@@ -27,6 +27,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import wave
 from datetime import datetime, timedelta
@@ -57,6 +58,7 @@ INITIAL_PROMPT = (
 )
 
 BELOW_NORMAL = 0x00004000
+THROTTLE_CYCLE = 5.0  # seconds; see run_throttled
 ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
 
 
@@ -135,11 +137,49 @@ def gpu_status() -> tuple[bool, str]:
     return True, " | ".join(gpu_lines[:2])
 
 
+def run_throttled(cmd: list[str], load: int) -> tuple[int, str]:
+    """Run cmd active only `load`% of the time, to cap average GPU load and heat.
+
+    whisper-cli has no load limit, so the process is suspended for the rest of each
+    THROTTLE_CYCLE. The GPU drains the work already queued and then idles.
+    """
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace",
+                            creationflags=BELOW_NORMAL if os.name == "nt" else 0)
+    done = threading.Event()
+
+    def throttle() -> None:
+        ntdll = ctypes.windll.ntdll
+        handle = ctypes.c_void_p(int(proc._handle))
+        on = THROTTLE_CYCLE * load / 100
+        while not done.wait(on):
+            ntdll.NtSuspendProcess(handle)
+            try:
+                done.wait(THROTTLE_CYCLE - on)
+            finally:
+                ntdll.NtResumeProcess(handle)
+
+    worker = None
+    if load < 100 and os.name == "nt":
+        worker = threading.Thread(target=throttle, daemon=True)
+        worker.start()
+    try:
+        out, _ = proc.communicate()
+    finally:
+        done.set()
+        if worker:
+            worker.join()
+        if proc.poll() is None:
+            proc.kill()
+    return proc.returncode, out
+
+
 class GpuEngine:
     name = "gpu"
 
-    def __init__(self, threads: int = 2):
+    def __init__(self, threads: int = 2, load: int = 80):
         self.threads = threads
+        self.load = load
 
     def transcribe(self, media: Path, limit_seconds: float) -> list[dict]:
         tmp = OUT_DIR / "_tmp"
@@ -154,11 +194,10 @@ class GpuEngine:
                    "-oj", "-of", str(base), "-np"]
             if VAD_MODEL.exists():
                 cmd += ["--vad", "-vm", str(VAD_MODEL)]
-            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               creationflags=BELOW_NORMAL if os.name == "nt" else 0)
+            rc, out = run_throttled(cmd, self.load)
             js = base.with_suffix(".json")
-            if r.returncode != 0 or not js.exists():
-                raise RuntimeError(f"whisper-cli rc={r.returncode}: {(r.stderr or r.stdout)[-300:]}")
+            if rc != 0 or not js.exists():
+                raise RuntimeError(f"whisper-cli rc={rc}: {out[-300:]}")
             data = json.loads(js.read_text(encoding="utf-8", errors="replace"))
             js.unlink()
         finally:
@@ -228,6 +267,8 @@ def main() -> int:
     ap.add_argument("--sources-file", help="text file, one folder per line (# comments)")
     ap.add_argument("--engine", choices=["auto", "gpu", "cpu"], default="auto")
     ap.add_argument("--cpu-threads", type=int, default=4, help="cpu engine threads (of 16). 4 = ~25%% CPU")
+    ap.add_argument("--gpu-load", type=int, default=80, choices=range(10, 101), metavar="10-100",
+                    help="max %% of time the GPU works. Lower = cooler and slower (default 80)")
     ap.add_argument("--limit-seconds", type=float, default=0, help="test: only first N seconds, output to _test/")
     ap.add_argument("--check", action="store_true", help="report engine + pending work, transcribe nothing")
     args = ap.parse_args()
@@ -249,7 +290,7 @@ def main() -> int:
     if args.check or not pending:
         return 0
 
-    engine = GpuEngine() if ok else CpuEngine(args.cpu_threads)
+    engine = GpuEngine(load=args.gpu_load) if ok else CpuEngine(args.cpu_threads)
     done_audio, t_start = 0.0, time.time()
     for i, (media, txt) in enumerate(pending, 1):
         dur = args.limit_seconds or duration_s(media)

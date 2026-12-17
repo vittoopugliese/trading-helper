@@ -63,8 +63,26 @@ ZIGZAG (5-3-5):
 - ABC mas comun en onda 2 (tambien en 4 como sub-estructura).
 - B de una correccion ya detectada suele ser zigzag.
 - Retroceso de B: mismos Fibs de onda 2; target comun de B = 0.382.
-  Si B supera 0.786 (y mas si toma 0.886), preferible contarla como 2, no como B.
+  Si lo que contabas como onda 2 pasa 0.786 (y mas si toma 0.886), preferible
+  contarlo como B, no como 2: lo que sigue es C, no una onda 3.
+  [Pappe, ABC Zig Zag Parte 1, 09:52-10:25]
 - Volumen de C: recien al final (a diferencia de la 3, que es en toda la onda).
+
+WXY (3-3-3) - QUE ESPERAR EN Y SEGUN LO PROFUNDA QUE SEA X:
+- X se mide con retroceso de toda la onda W. Zona comun: hasta el golden pocket.
+- Si X toca el 0.7 (Pappe dice "0,7"; se interpreta como 0.786): NO invalida, es un
+  warning. W e Y ya no deberian ser la misma estructura. Si W fue zigzag, en Y
+  buscar FLAT o TRIANGULO; otro zigzag pasa a ser poco probable.
+  [WXY Doble Zig Zag Parte 2, 01:24-03:05; Triangulo Tradicional Parte 1, 03:41-04:20]
+- Lectura alternativa: primera pata en 3 ondas + retroceso que pasa 0.7 = puede ser
+  un flat mayor (W es A, X es B y sigue C en 5 ondas). La probabilidad de flat se
+  dispara recien desde 0.9. [Regular Flat, 02:29-04:48]
+- Como distinguir dentro de Y: si su onda B retrocede 0.618-0.786 de A, triangulo
+  posible; si llega a 0.9 o mas, flat.
+- Triangulo en Y: no buscarlo hasta tener D terminada, con las ondas en zigzag.
+  Antes puede resolverse como expanding flat. [Triangulo Tradicional Parte 2, 04:00-04:49]
+- Target de Y: comun 1 a 1.236 de W proyectada desde X; minimo, tomar el extremo
+  de W (dado para doble zigzag). Si X es un triangulo, el comun pasa a 0.618.
 
 FLATS (3-3-5):
 - Suceden cuando B y C toman el bajo/alto de A. Primera estructura es correctiva
