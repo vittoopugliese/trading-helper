@@ -319,3 +319,26 @@
 .flow-rows .tag { display: inline-block; border: 1px solid var(--border); padding: 0 6px; margin: 2px 4px 2px 0; font-size: 11px; }
 .flow-rows .tag.long { border-color: var(--green); }
 .flow-rows .tag.short { border-color: var(--red); }
+
+/* ELLIOTT engine tab */
+@media (max-width: 860px) { .ee-grid { grid-template-columns: 1fr !important; } }
+.ee-sc { border: 1px solid var(--border-soft); border-radius: 3px; padding: 10px 12px; margin-bottom: 8px; background: var(--bg2); }
+.ee-sc.active { border-color: var(--cyan); }
+.ee-sc .ee-head { display: flex; justify-content: space-between; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--cream); }
+.ee-sc .ee-score { color: var(--gold); font-weight: 700; }
+.ee-sc .ee-tag { font-size: 10px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 2px; color: var(--muted); margin-left: 6px; }
+.ee-sc .ee-tag.raro { border-color: var(--gold); color: var(--gold); }
+.ee-sc .ee-line { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.ee-sc .ee-line b { color: var(--cream); font-weight: 600; }
+.ee-sc .ee-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.ee-sc .ee-actions .cp-btn { padding: 5px 9px; font-size: 10px; }
+.ee-checks { width: 100%; border-collapse: collapse; margin-top: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; }
+.ee-checks td { border-top: 1px solid var(--border-soft); padding: 3px 4px; vertical-align: top; color: var(--muted); }
+.ee-checks td.ok { color: var(--green); }
+.ee-checks td.bad { color: #f0899a; }
+.ee-checks td.na { color: var(--muted); }
+.ee-pt { display: grid; grid-template-columns: 34px 1fr 1fr 22px; gap: 6px; margin-bottom: 4px; align-items: center; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+.ee-pt input { background: var(--bg2); border: 1px solid var(--border); color: var(--cream); font-family: inherit; font-size: 11px; padding: 4px 6px; border-radius: 2px; width: 100%; }
+.ee-pt button { background: none; border: none; color: var(--muted); cursor: pointer; }
+.ee-prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.ee-prop-grid .cp-field input, .ee-prop-grid .cp-field select { width: 100%; font-size: 11px; padding: 5px 7px; }

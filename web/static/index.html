@@ -54,6 +54,7 @@
   <nav class="app-nav">
     <a href="/hoy" class="tab">HOY</a>
     <button class="tab app-tab active" data-view="cockpit">COCKPIT</button>
+    <button class="tab app-tab" data-view="ew-engine">ELLIOTT</button>
     <button class="tab app-tab" data-view="elliott">BACKTEST EW</button>
     <button class="tab app-tab" data-view="manual">MANUAL</button>
     <button class="tab app-tab" data-view="reference">REFERENCIA</button>
@@ -221,6 +222,56 @@
     </div>
   </section>
 
+  <!-- ELLIOTT: motor determinista con las reglas de Pappe (notes/elliott/reglas-pappe.yaml) -->
+  <section class="app-view" id="view-ew-engine">
+    <div class="cp-toolbar">
+      <div class="cp-field"><label>Par</label>
+        <input id="ee-symbol" value="BTCUSDT" list="ee-symbols" style="width:130px">
+        <datalist id="ee-symbols"><option value="BTCUSDT"><option value="HYPEUSDT"><option value="ETHUSDT"><option value="SOLUSDT"></datalist>
+      </div>
+      <div class="cp-field"><label>Temporalidad</label>
+        <select id="ee-tf"><option value="1w">1w</option><option value="3d">3d</option><option value="1d" selected>1d</option><option value="4h">4h</option><option value="1h">1h</option></select>
+      </div>
+      <button class="cp-btn primary" id="ee-run">Analizar</button>
+      <span class="flow-status" id="ee-status" style="margin-left:6px">—</span>
+    </div>
+    <p class="flow-status" style="margin-bottom:10px">La máquina propone conteos y los chequea contra el reglamento de Pappe (cada regla con video y minuto). No es pronóstico: vos confirmás, editás o marcás tus pivotes. Cada onda puede estar hecha de ondas menores: la máquina las agrupa y valida la estructura interna (a-b-c, i-v) con los pivotes reales. Escala log en 1w/3d/1d, lineal en 4h/1h.</p>
+    <div id="ee-chart" style="height:480px;margin-bottom:12px;border:1px solid var(--border-soft)"></div>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px" class="ee-grid">
+      <div class="cp-card">
+        <h3>Escenarios (ranking)</h3>
+        <div id="ee-scenarios" class="flow-status">Elegí par y temporalidad y apretá Analizar.</div>
+      </div>
+      <div>
+        <div class="cp-card">
+          <h3>Tu conteo (modo híbrido)</h3>
+          <p class="flow-status">Cargá un escenario con «Editar» o marcá pivotes haciendo clic en el gráfico (se pegan al máximo o mínimo de la vela).</p>
+          <div class="cp-field" style="margin:8px 0"><label>Etiquetas</label>
+            <select id="ee-labels">
+              <option value="1,2,3,4,5">1-2-3-4-5 (impulso / diagonal)</option>
+              <option value="A,B,C">A-B-C (zigzag / flat)</option>
+              <option value="A,B,C,D,E">A-B-C-D-E (triángulo)</option>
+              <option value="W,X,Y">W-X-Y</option>
+              <option value="W,X,Y,X,Z">W-X-Y-X-Z</option>
+            </select>
+          </div>
+          <label style="font-family:'IBM Plex Mono',monospace;font-size:11px"><input type="checkbox" id="ee-pick"> marcar pivotes con clic</label>
+          <div id="ee-points" style="margin:8px 0"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="cp-btn primary" id="ee-validate">Validar mi conteo</button>
+            <button class="cp-btn" id="ee-clear">Limpiar</button>
+          </div>
+          <div id="ee-manual-result" class="flow-status" style="margin-top:10px"></div>
+        </div>
+        <div class="cp-card" style="margin-top:12px">
+          <h3>Propuesta de contexto</h3>
+          <p class="flow-status">Nada se aplica solo. Revisá, corregí y recién ahí aplicá al contexto que usa el watcher.</p>
+          <div id="ee-proposal" class="flow-status">—</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- MANUAL -->
   <section class="app-view" id="view-manual">
     <iframe class="ref-frame" src="/manual.html" title="Manual maestro"></iframe>
@@ -284,5 +335,6 @@
 <script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="/cockpit.js"></script>
 <script src="/elliott-review.js"></script>
+<script src="/elliott-engine.js"></script>
 </body>
 </html>

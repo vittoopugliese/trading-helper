@@ -1,0 +1,800 @@
+# Reglamento Elliott determinista (CriptoAcademy, Pappe)
+#
+# Fuente: transcripciones locales de los videos 3.x (Elliott), 4.x (canales Kennedy)
+# y 5.x (otras herramientas Fibonacci). Las transcripciones no se versionan: acá va
+# todo PARAFRASEADO y cada regla cita video y minuto para volver al audio.
+#
+# Este archivo es la fuente de verdad del motor (agent/elliott_engine.py). Si un
+# número cambia acá, cambia el análisis. Cada cambio debería citar de dónde sale.
+#
+# ---------------------------------------------------------------------------------
+# CONVENCIONES
+# ---------------------------------------------------------------------------------
+# tipo:
+#   dura     -> si no se cumple, el conteo MUERE (precio). Pappe: "invalidación".
+#   guia     -> suma o resta puntos según la zona Fibonacci (comun / poco_comun / raro).
+#   expect   -> no puntúa: dice qué estructura buscar después o cómo reetiquetar.
+#   tiempo   -> puntúa, NUNCA mata. "En Elliott los tiempos no son invalidación" (3.2 04:23).
+#   volumen  -> puntúa, nunca mata.
+#   canal    -> pista de canal Kennedy/Pappe. Puntúa, nunca mata.
+#   rareza   -> penalización de base por estructura "no preferida".
+#
+# Medidas (todas en valor absoluto, sentido del movimiento ya normalizado):
+#   len(N)        largo en precio de la onda N.
+#   ret(N, M)     len(N) / len(M): cuánto retrocede N de la onda previa M.
+#   ext(N, M)     len(N) / len(M): proyección de M desde el inicio de N (Fibo de 3 puntos).
+#   ext(N, M..K)  len(N) / (precio de inicio de M a fin de K): ej. ext(5, 1..3).
+#   dur(N)        duración en velas de la onda N.
+#   tiempo(N, M)  dur(N) / dur(M) (Fibo de tiempo basado en tendencia).
+#
+# Zonas: lista de [min, max]. Fuera de comun/poco_comun/raro = fuera de zona (resta).
+# Golden pocket = 0.618–0.66 (notes/elliott/fib-levels.md).
+#
+# Escala: Fibonacci de precio se mide en escala que decida el motor (ver
+# decisiones_abiertas). Pappe: estructura local en lineal, macro en logarítmica (5.1 01:56, 08:33).
+
+version: 1
+
+principios:
+  - id: GEN-01
+    texto: Mantenerlo simple. Explicar con impulsos y retrocesos tradicionales salvo que la estructura no lo permita; no buscar figuras raras (diagonal expansiva, triángulos raros, triple zigzag).
+    cita: "3.7 00:26; Expanding Triangle 07:28; WXYXZ 00:22"
+  - id: GEN-02
+    texto: Después de 5 ondas siempre viene un retroceso (ABC, WXY, combo).
+    cita: "3.1 00:33"
+  - id: GEN-03
+    texto: Fractal. Dentro de 1, 3 y 5 se cuentan 5 subondas; dentro de las correcciones, 3.
+    cita: "3.1 01:00"
+  - id: GEN-04
+    texto: Estructuras primas (1 y 5, 2 y 4, A y C, W e Y, X y X) se parecen en precio y tiempo.
+    cita: "3.1 08:39; 3.2 02:16; 3.9 01:16; WXYXZ 06:51"
+  - id: GEN-05
+    texto: Subondas por estructura. Impulso 5-3-5-3-5. Zigzag 5-3-5. Flat 3-3-5. WXY 3-3-3 (W e Y son ABC). Triángulo 3-3-3-3-3 (todas zigzag). Diagonal final 3-3-3-3-3; diagonal inicial 3-3-3-3-3 o 5-3-5-3-5.
+    cita: "3.11 05:24; 3.5 02:53, 04:34"
+  - id: GEN-06
+    texto: Una onda 1 no puede ser zigzag (tiene que ser 5). Una onda 2 no puede ser triángulo.
+    cita: "WXY 2 04:21"
+
+estructuras:
+
+  impulso:
+    donde: [onda 1, onda 3, onda 5, onda A de zigzag, onda C]
+    cita: "3.1, 3.2"
+    reglas:
+      - id: IMP-D1
+        tipo: dura
+        regla: La onda 2 no supera el origen de la onda 1.
+        medida: ret(2,1) < 1.0
+        cita: "3.3 03:56; 3.1 04:35"
+      - id: IMP-D2
+        tipo: dura
+        regla: La onda 3 nunca es la más corta de 1, 3 y 5 (puede ser la mediana).
+        medida: len(3) > min(len(1), len(5))
+        cita: "3.1 02:42"
+      - id: IMP-D3
+        tipo: dura
+        regla: La onda 4 no entra en el territorio de la onda 1 (no hay overlap).
+        medida: extremo(4) no cruza fin(1)
+        cita: "3.1 02:04; 3.3 00:52"
+      - id: IMP-D4
+        tipo: dura
+        regla: La onda 4 no toca el 0.618 de la onda 3. Si lo toca, no es 4 (era un ABC; no viene 5).
+        medida: ret(4,3) < 0.618
+        cita: "3.1 06:54; 3.2 04:40; 3.9 11:50"
+      - id: IMP-D5
+        tipo: dura
+        regla: La onda 3 supera el 1:1 de la onda 1 (salvo impulso con 1 extendida).
+        medida: ext(3,1) > 1.0
+        cita: "3.1 05:42"
+      - id: IMP-G1
+        tipo: guia
+        regla: Retroceso de la onda 2.
+        medida: ret(2,1)
+        comun: [[0.5, 0.786]]
+        raro: [[0.382, 0.5]]
+        peligro: [[0.786, 1.0]]
+        nota: En 0.886 es más probable un A-B (el origen se va a tomar). Ver EXP-B2.
+        cita: "3.1 03:36–04:43"
+      - id: IMP-G2
+        tipo: guia
+        regla: Target de la onda 3.
+        medida: ext(3,1)
+        comun: [[1.618, 3.618]]
+        poco_comun: [[1.0, 1.618]]
+        nota: 1.0 es el mínimo; los niveles 1.618–2–2.618–3–3.236–3.618 son los de la plantilla.
+        cita: "3.1 05:12–05:59; fib-levels.md"
+      - id: IMP-G3
+        tipo: guia
+        regla: Retroceso de la onda 4.
+        medida: ret(4,3)
+        comun: [[0.382, 0.5]]
+        poco_comun: [[0.5, 0.618]]
+        raro: [[0.236, 0.382]]
+        cita: "3.1 06:24–06:52"
+      - id: IMP-G4
+        tipo: guia
+        regla: Target de la onda 5, tres métodos que forman un área de confluencia.
+        medidas:
+          - medida: ext(5, 1..3)
+            comun: [[0.618, 0.786]]
+          - medida: len(5) / len(4)
+            comun: [[1.236, 1.618]]
+            raro: [[1.618, 2.618]]
+          - medida: ext(5,1)
+            comun: [[1.0, 1.236]]
+        nota: El área no necesita tocarse exacta; hay que contar 5 subondas dentro de 5.
+        cita: "3.1 07:13–10:33"
+      - id: IMP-T1
+        tipo: tiempo
+        regla: Duración de la onda 2 respecto de la 1.
+        medida: tiempo(2,1)
+        comun: [[0.382, 4.0]]
+        peligro: [[4.0, 99]]
+        nota: Más de 4 sugiere A-B en lugar de 1-2.
+        cita: "3.2 00:36–02:01"
+      - id: IMP-T2
+        tipo: tiempo
+        regla: La onda 4 dura al menos lo mismo que la 2 (alternancia).
+        medida: tiempo(4,2)
+        comun: [[1.0, 4.0]]
+        poco_comun: [[0.382, 1.0]]
+        peligro: [[5.0, 99]]
+        nota: Si la 2 fue larga, la 4 puede ser corta (0.382). Más de 5 sugiere ABC (no viene 5).
+        cita: "3.2 02:42–03:31"
+      - id: IMP-T3
+        tipo: tiempo
+        regla: Duración de la onda 5 respecto de la 1.
+        medida: tiempo(5,1)
+        comun: [[0.618, 1.618]]
+        cita: "3.2 04:02"
+      - id: IMP-A1
+        tipo: guia
+        regla: Alternancia. Si la 2 es brusca (sharp), la 4 es larga o lateral, y viceversa.
+        cita: "3.2 01:04–01:40"
+      - id: IMP-V1
+        tipo: volumen
+        regla: La onda 3 tiene más volumen que la 1; las correcciones (2 y 4) bajan el volumen; la 5 tiene menos volumen que la 3 (divergencia), lo que anuncia el ABC.
+        cita: "3.1 00:00; 3.2 05:07–07:13"
+
+  impulso_1_extendida:
+    rareza: poco_comun
+    nota: Rarísimo en BTC. Mismas duras de impulso excepto IMP-D5.
+    cita: "3.3"
+    reglas:
+      - id: E1-D1
+        tipo: dura
+        regla: La 1 es la mayor, la 3 mediana y la 5 la menor.
+        medida: len(1) > len(3) > len(5)
+        cita: "3.3 00:32–00:49; 03:21–03:51"
+      - id: E1-G1
+        tipo: guia
+        regla: Retroceso de la onda 2 con la 1 extendida.
+        medida: ret(2,1)
+        comun: [[0.236, 0.382]]
+        poco_comun: [[0.382, 0.5]]
+        raro: [[0.5, 0.618]]
+        cita: "3.3 01:44–02:09"
+      - id: E1-G2
+        tipo: guia
+        regla: Retroceso de la onda 4 con la 1 extendida.
+        medida: ret(4,3)
+        comun: [[0.236, 0.5]]
+        cita: "3.3 03:05–03:18"
+      - id: E1-G3
+        tipo: guia
+        regla: Target de la onda 5, proyectando toda la onda 1.
+        medida: ext(5,1)
+        comun: [[0.786, 0.886]]
+        nota: Pappe dice "al bajo de 2"; el motor proyecta desde el fin de 4 (lógica de la proyección de 5). Revisar.
+        cita: "3.3 04:18–04:35"
+      - id: E1-T1
+        tipo: tiempo
+        regla: La onda 2 tarda entre 0.618 y 1.618 de la 1 (mínimo 0.382); la 4 al menos 1.0 de la 2; la 5 termina antes de 1.0 (margen 1.382) de la 3.
+        medidas:
+          - medida: tiempo(2,1)
+            comun: [[0.618, 1.618]]
+            poco_comun: [[0.382, 0.618]]
+          - medida: tiempo(4,2)
+            comun: [[1.0, 4.0]]
+          - medida: tiempo(5,3)
+            comun: [[0.0, 1.0]]
+            poco_comun: [[1.0, 1.382]]
+        cita: "3.3 05:18–07:49"
+      - id: E1-V1
+        tipo: volumen
+        regla: Volumen máximo en la 1 y divergencia constante en 3 y 5.
+        cita: "3.3 07:49–08:41"
+
+  impulso_5_extendida:
+    rareza: poco_comun
+    nota: '"Muy rara vez" la más fuerte es la 5 (3.3 08:58).'
+    cita: "3.4"
+    reglas:
+      - id: E5-D1
+        tipo: dura
+        regla: La 5 es la mayor, la 3 mediana y la 1 la menor. La 3 supera el 1:1 de la 1 y la 5 el 1:1 de la 3.
+        medida: len(5) > len(3) > len(1)
+        cita: "3.4 00:22, 00:41–01:08, 03:07–03:51"
+      - id: E5-G1
+        tipo: guia
+        regla: Retroceso de la onda 4 cuando la 5 se va a disparar.
+        medida: ret(4,3)
+        comun: [[0.236, 0.382]]
+        raro: [[0.382, 0.5]]
+        cita: "3.4 01:45–02:28"
+      - id: E5-G2
+        tipo: guia
+        regla: Target de la onda 5, proyectando del inicio de 1 al fin de 3 desde el fin de 4.
+        medida: ext(5, 1..3)
+        comun: [[1.618, 1.618]]
+        nota: Se trata como zona ±5 % alrededor de 1.618.
+        cita: "3.4 02:36–02:56"
+      - id: E5-T1
+        tipo: tiempo
+        regla: La onda 2 tarda entre 0.618 y 1.0 de la 1 (mínimo 0.382). La 4 dura al menos 1.0 de la 2, hasta 4–5.
+        medidas:
+          - medida: tiempo(2,1)
+            comun: [[0.618, 1.0]]
+            poco_comun: [[0.382, 0.618]]
+          - medida: tiempo(4,2)
+            comun: [[1.0, 5.0]]
+        cita: "3.4 04:23–05:48"
+      - id: E5-V1
+        tipo: volumen
+        regla: Volumen creciente; máximo en la 5.
+        cita: "3.4 06:01–06:18"
+
+  diagonal_contractiva:
+    donde: [onda 1, onda A (inicial), onda 5, onda C (final)]
+    cita: "3.5, 3.6"
+    reglas:
+      - id: DC-D1
+        tipo: dura
+        regla: Solo aparece en las ondas 1, A, 5 y C.
+        cita: "3.5 01:13; 3.7 01:13"
+      - id: DC-D2
+        tipo: dura
+        regla: Si es final (5 o C), todas sus ondas son de 3 (3-3-3-3-3). La 5-3-5-3-5 solo existe como inicial (1 o A).
+        cita: "3.5 04:34–05:06"
+      - id: DC-D3
+        tipo: dura
+        regla: Las correcciones internas (2 y 4) son zigzag o WXY; nunca flat ni triángulo.
+        cita: "3.5 02:23–02:27; 3.6 03:23–03:33"
+      - id: DC-D4
+        tipo: dura
+        regla: La onda 5 de la diagonal es menor que la 3 (no toca el 1:1 de la 3 proyectado desde el fin de 4). En una estructura anidada 1-2 no aplica.
+        medida: len(5) < len(3)
+        cita: "3.5 10:01–11:18"
+      - id: DC-D5
+        tipo: dura
+        regla: La onda 4 entra en el territorio de la 1 (overlap). Es lo que la distingue de un impulso.
+        cita: "3.5 00:16"
+      - id: DC-G2
+        tipo: guia
+        regla: La onda 3 suele ser menor que la 1 (no es regla).
+        medida: ext(3,1)
+        comun: [[0.786, 0.886]]
+        poco_comun: [[0.886, 1.0]]
+        raro: [[1.0, 1.618]]
+        cita: "3.5 09:12–09:58"
+      - id: DC-G3
+        tipo: guia
+        regla: La onda 2 retrocede como una 2 normal; la 4 lo hace un escalón más arriba.
+        medidas:
+          - medida: ret(2,1)
+            comun: [[0.5, 0.786]]
+            raro: [[0.382, 0.5]]
+          - medida: ret(4,3)
+            comun: [[0.382, 0.66]]
+        cita: "3.6 02:24–03:15"
+      - id: DC-T1
+        tipo: tiempo
+        regla: Cada impulso tarda menos que el anterior.
+        medida: tiempo(3,1) y tiempo(5,3)
+        comun: [[0.0, 1.0]]
+        cita: "3.6 00:00–00:56"
+      - id: DC-V1
+        tipo: volumen
+        regla: Volumen decreciente en cada impulso.
+        cita: "3.6 05:01–05:34"
+      - id: DC-X1
+        tipo: expect
+        regla: Si la diagonal es inicial (1 o A), después de su corrección continúa a favor. Si es final (5 o C), rompe en contra.
+        cita: "3.6 01:44–01:53"
+      - id: DC-X2
+        tipo: expect
+        regla: Una 5-3-5-3-5 que parece diagonal suele ser un 1-2 anidado (1-2-1-2 hacia una 3 extendida). En el anidado, la 1 interna suele tomar el alto.
+        cita: "3.5 05:13–07:45"
+      - id: DC-K1
+        tipo: canal
+        regla: Si la onda 4 toca la línea inferior del canal (trazado por 2 y 4), deja de ser contractiva y pasa a ser expansiva.
+        cita: "3.6 03:49–04:35"
+
+  diagonal_expansiva:
+    rareza: no_preferido
+    nota: Pappe dice que nunca hay que preferirla; solo si no hay otra explicación.
+    cita: "3.7"
+    reglas:
+      - id: DE-D1
+        tipo: dura
+        regla: La onda 4 es mayor que la 2 (supera el 1:1 de la 2) y no rompe el extremo de la 2.
+        medida: len(4) > len(2)
+        cita: "3.7 03:27–04:24"
+      - id: DE-D2
+        tipo: dura
+        regla: La onda 5 es mayor que la 3. La 3 respecto de la 1 queda libre.
+        medida: len(5) > len(3)
+        cita: "3.7 04:27–05:46"
+      - id: DE-D3
+        tipo: dura
+        regla: Correcciones internas en zigzag. La 5-3-5-3-5 solo como inicial.
+        cita: "3.7 01:36–02:48"
+      - id: DE-G1
+        tipo: guia
+        regla: Retroceso de las ondas 2 y 4.
+        medida: ret(2,1) y ret(4,3)
+        comun: [[0.618, 0.886]]
+        raro: [[0.5, 0.618]]
+        cita: "3.7 07:35–09:02"
+      - id: DE-G2
+        tipo: guia
+        regla: Target de la 5.
+        medida: ext(5,3)
+        comun: [[1.0, 1.618]]
+        cita: "3.7 09:26–10:11"
+      - id: DE-T1
+        tipo: tiempo
+        regla: Cada onda dura más que su prima (la 3 más que la 1, la 4 más que la 2).
+        medida: tiempo(3,1) y tiempo(4,2)
+        comun: [[1.0, 99]]
+        cita: "3.7 10:11–11:46"
+      - id: DE-V1
+        tipo: volumen
+        regla: Volumen ascendente; después viene una caída brusca.
+        cita: "3.7 11:51–12:17"
+
+  zigzag:
+    subondas: 5-3-5
+    donde: [onda 2, onda 4 (o parte de ella), B, W, X, Y, Z, subondas de diagonales y triángulos]
+    cita: "3.8, 3.9"
+    reglas:
+      - id: ZZ-D1
+        tipo: dura
+        regla: Si A tiene 5 ondas, C tiene 5 ondas. A en 3 solo existe en flats y triángulos.
+        cita: "3.8 00:44–01:02; 06:48–07:01"
+      - id: ZZ-D2
+        tipo: dura
+        regla: B no supera el origen de A (si lo supera es flat).
+        medida: ret(B,A) < 1.0
+        cita: "3.8 (implícita); 3.11 02:27"
+      - id: ZZ-G1
+        tipo: guia
+        regla: Retroceso de B. Puede ser cualquier Fibonacci; vale donde se completan sus 3 ondas. El 0.382 es el más típico de B.
+        medida: ret(B,A)
+        comun: [[0.236, 0.886]]
+        nota: Si un retroceso se completa en 0.382, es más probable B que 2.
+        cita: "3.8 10:36–13:20; 3.9 00:03–00:34"
+      - id: ZZ-G2
+        tipo: guia
+        regla: Target de C proyectando A desde el fin de B.
+        medida: ext(C,A)
+        comun: [[1.0, 1.236]]
+        poco_comun: [[1.236, 1.618]]
+        raro: [[0.618, 1.0]]
+        nota: En 1.618 o más, pensar en onda 3 (confirmar con volumen).
+        cita: "3.9 01:01–02:25"
+      - id: ZZ-G3
+        tipo: guia
+        regla: Si B es un triángulo, cambia el target de C.
+        medida: ext(C,A)
+        comun: [[0.618, 1.0]]
+        raro: [[1.0, 1.236]]
+        imposible: [[1.618, 99]]
+        cita: "3.9 06:38–07:30"
+      - id: ZZ-G4
+        tipo: canal
+        regla: Canal de Pappe. Fibonacci de canal trazado desde el inicio de A, por el fin de B, con ancho hasta el fin de A. La C suele terminar en el 0.886–1.0 del canal (0.786 raro).
+        cita: "5.1 02:13–03:48"
+      - id: ZZ-T1
+        tipo: tiempo
+        regla: B dura entre 0.382 y 5 veces A. Una 2 es rápida; una B suele ser más larga.
+        medida: tiempo(B,A)
+        comun: [[0.382, 5.0]]
+        cita: "3.9 03:51–06:07; 09:03"
+      - id: ZZ-T2
+        tipo: tiempo
+        regla: C dura entre 0.618 y 1.618 de A.
+        medida: tiempo(C,A)
+        comun: [[0.618, 1.618]]
+        cita: "3.9 09:59–10:10"
+      - id: ZZ-V1
+        tipo: volumen
+        regla: C tiene volumen chato con un pico al final. La onda 3 tiene volumen que crece durante todo el tramo.
+        cita: "3.9 02:54–03:16; 10:38–11:04"
+
+  flat:
+    subondas: 3-3-5
+    donde: [onda 2, onda 4, A de flat, B de zigzag, W, X, Y, Z]
+    cita: "3.10, 3.11, 3.12"
+    reglas:
+      - id: FL-D1
+        tipo: dura
+        regla: A y B tienen 3 ondas (zigzag, WXY o flat); C tiene 5.
+        cita: "3.10 00:42–02:30; 3.12 00:29"
+      - id: FL-D2
+        tipo: dura
+        regla: A nunca es un triángulo.
+        cita: "3.10 01:19–01:28"
+      - id: FL-G1
+        tipo: guia
+        regla: B no es triángulo; normalmente es zigzag o WXY.
+        cita: "3.10 03:19–03:42; 06:07"
+      - id: FL-T1
+        tipo: tiempo
+        regla: B dura al menos 0.382 de A. C dura menos de 2 veces A+B (lo normal hasta 1.0–1.618).
+        medidas:
+          - medida: tiempo(B,A)
+            comun: [[0.382, 5.0]]
+          - medida: dur(C) / (dur(A)+dur(B))
+            comun: [[0.0, 1.618]]
+            peligro: [[2.0, 99]]
+        cita: "3.10 09:04–10:43; 3.11 10:21–11:46; 3.12 05:16–06:58"
+      - id: FL-V1
+        tipo: volumen
+        regla: Pico de volumen al final de C (liquida el extremo). En el regular, B tiene más volumen que A.
+        cita: "3.10 08:21–08:57; 3.11 12:27–13:36; 3.12 07:24–08:38"
+
+  flat_expansivo:
+    cita: "3.10"
+    reglas:
+      - id: EF-D1
+        tipo: dura
+        regla: B supera el origen de A y C supera el extremo de A.
+        medida: ret(B,A) >= 1.0 y ext(C,A) > 1.0 desde B, rompiendo fin(A)
+        cita: "3.10 00:19–00:28; 05:15–06:00"
+      - id: EF-G1
+        tipo: guia
+        regla: Retroceso de B.
+        medida: ret(B,A)
+        comun: [[1.236, 1.382]]
+        poco_comun: [[1.05, 1.236]]
+        raro: [[1.382, 1.618]]
+        nota: El más común es 1.382. En 1.618 o más, pensar en otra estructura.
+        cita: "3.10 02:57–03:11; 3.11 01:30–01:53; Expanding Triangle 02:29–02:56"
+      - id: EF-G2
+        tipo: guia
+        regla: Target de C. Confluencia entre el 1.618 de A proyectado desde B y el 1.618 de B (retroceso de dos puntos).
+        medidas:
+          - medida: ext(C,A)
+            comun: [[1.618, 1.618]]
+          - medida: ret(C,B)
+            comun: [[1.618, 1.618]]
+        nota: Zona ±5 % alrededor de 1.618.
+        cita: "3.10 03:50–04:26"
+
+  flat_regular:
+    cita: "3.11"
+    reglas:
+      - id: RF-D1
+        tipo: dura
+        regla: C toma el extremo de A, aunque sea por poco (requisito esencial).
+        medida: C rompe fin(A)
+        cita: "3.11 09:03–09:48; 3.12 01:04"
+      - id: RF-G1
+        tipo: guia
+        regla: Retroceso de B. A partir de 0.9, con estructura 3-3, la probabilidad de flat se dispara.
+        medida: ret(B,A)
+        comun: [[0.9, 1.05]]
+        poco_comun: [[0.886, 0.9]]
+        cita: "3.11 01:58–03:30"
+      - id: RF-G2
+        tipo: guia
+        regla: Target de C proyectando A desde B (doble suelo o un poco más).
+        medida: ext(C,A)
+        comun: [[1.0, 1.236]]
+        imposible: [[1.618, 99]]
+        cita: "3.11 07:47–10:15"
+
+  flat_running:
+    rareza: poco_comun
+    nota: Pappe la llama "la estructura más fea y deforme".
+    cita: "3.12"
+    reglas:
+      - id: RN-D1
+        tipo: dura
+        regla: B supera el origen de A y C NO toma el extremo de A.
+        medida: ret(B,A) > 1.0 y C no rompe fin(A)
+        cita: "3.12 00:54–01:38; 03:37–03:45"
+      - id: RN-G1
+        tipo: guia
+        regla: Retroceso de B.
+        medida: ret(B,A)
+        comun: [[1.236, 1.382]]
+        poco_comun: [[1.05, 1.236]]
+        cita: "3.12 01:57–02:26; 04:24–04:36"
+      - id: RN-G2
+        tipo: guia
+        regla: Target de C.
+        medidas:
+          - medida: ret(C,B)
+            comun: [[0.5, 0.786]]
+            raro: [[0.382, 0.5], [0.786, 0.886]]
+          - medida: ext(C,A)
+            comun: [[0.618, 1.0]]
+        cita: "3.12 02:32–03:23; 04:39–05:09"
+      - id: RN-X1
+        tipo: expect
+        regla: Con A y B en 3, cuentas 5 en C y terminó. Si la C es de 5 y no toma el extremo, es running; si lo toma, regular o expansivo.
+        cita: "3.12 03:49–04:08"
+
+  triangulo:
+    subondas: 3-3-3-3-3
+    donde: [onda B, onda X, onda Y, onda Z, onda 4, onda E de otro triángulo]
+    nota: No buscarlo antes de tener D completa con un retroceso claro.
+    cita: "Triángulo Tradicional 1 y 2"
+    reglas:
+      - id: TR-D1
+        tipo: dura
+        regla: A-B-C-D-E, todas zigzag o de la familia zigzag (doble o triple). Nunca un impulso. Si alguna no es zigzag simple, suele ser C o D.
+        cita: "TT1 00:00–02:06; Barrera 01:01–01:12"
+      - id: TR-D2
+        tipo: dura
+        regla: Nunca en onda 2 ni en A de flat.
+        cita: "TT1 02:10–02:22; 3.9 07:46; 3.10 01:19"
+      - id: TR-D3
+        tipo: dura
+        regla: Contractivo. Cada onda respeta el extremo de su prima del mismo lado (C no supera A, D no supera B, E no supera C).
+        cita: "TT1 10:28–11:09"
+      - id: TR-G1
+        tipo: guia
+        regla: Retroceso de cada onda (B de A, C de B, D de C).
+        medida: ret(B,A), ret(C,B), ret(D,C)
+        comun: [[0.618, 0.786]]
+        raro: [[0.5, 0.618]]
+        cita: "TT1 08:06–09:51"
+      - id: TR-G2
+        tipo: guia
+        regla: La E se queda corta (cerca de 0.5 de D) o sobrepasa la línea A-C (golden pocket o más). Lo más común es que la sobrepase. No operar en el medio.
+        medida: ret(E,D)
+        comun: [[0.618, 0.886]]
+        poco_comun: [[0.45, 0.55]]
+        cita: "TT1 06:54–07:57; 09:57–10:21"
+      - id: TR-T1
+        tipo: tiempo
+        regla: B, C y D duran cada una menos que la anterior. La E dura al menos 0.382 de la D (se puede estirar).
+        medidas:
+          - medida: tiempo(B,A), tiempo(C,B), tiempo(D,C)
+            comun: [[0.382, 1.0]]
+          - medida: tiempo(E,D)
+            comun: [[0.382, 2.0]]
+        cita: "TT2 00:00–02:27; Running Triangle 03:24–04:07"
+      - id: TR-V1
+        tipo: volumen
+        regla: Volumen decreciente.
+        cita: "TT1 06:17–06:48"
+      - id: TR-X1
+        tipo: expect
+        regla: Después del triángulo, la ruptura es la onda 1 del próximo tramo; se entra en la 2.
+        cita: "TT1 11:09–11:40"
+      - id: TR-X2
+        tipo: expect
+        regla: Si el supuesto triángulo rompe en contra, era otra cosa (por ejemplo, WX que tocó el 0.7 seguido de un flat expansivo).
+        cita: "TT2 02:36–05:04"
+
+  triangulo_barrera:
+    rareza: raro
+    nota: Pappe dice que en BTC nunca lo vio y que no lo opera.
+    cita: "Triángulo de Barrera"
+    reglas:
+      - id: TB-D1
+        tipo: dura
+        regla: Mismas duras que el triángulo, con el lado plano en doble o triple suelo (B y D en el mismo nivel que el inicio de B).
+        medida: ret(B... lado plano) ~ 1.0
+        comun: [[0.9, 1.0]]
+        raro: [[1.0, 1.05]]
+        cita: "Barrera 02:46–03:35"
+      - id: TB-G1
+        tipo: guia
+        regla: Es preferible que la E sobrepase la línea.
+        cita: "Barrera 00:21; 01:48–02:34"
+
+  triangulo_running:
+    rareza: raro
+    cita: "Running Triangle"
+    reglas:
+      - id: TRN-D1
+        tipo: dura
+        regla: Igual que el triángulo, pero B supera el origen de A.
+        medida: ret(B,A)
+        comun: [[1.05, 1.618]]
+        cita: "Running Triangle 00:04–02:10"
+      - id: TRN-T1
+        tipo: tiempo
+        regla: Cada onda (B incluida) termina entre 0.382 y 1.0 de la anterior. La E solo pide más de 0.382 (hasta 2).
+        cita: "Running Triangle 03:24–04:07"
+
+  triangulo_expansivo:
+    rareza: no_preferido
+    nota: Pappe dice que nunca lo vio y que buscarlo es una locura.
+    cita: "Expanding Triangle"
+    reglas:
+      - id: TE-D1
+        tipo: dura
+        regla: Cada onda supera a la anterior.
+        medida: ret(N,N-1) >= 1.0
+        comun: [[1.0, 1.382]]
+        raro: [[1.05, 1.05]]
+        cita: "Expanding Triangle 00:36–01:15; 03:51–04:22"
+      - id: TE-T1
+        tipo: tiempo
+        regla: Cada onda dura más que la anterior.
+        cita: "Expanding Triangle 04:40–05:41"
+      - id: TE-X1
+        tipo: expect
+        regla: Si aparece un 5 adentro, no es triángulo (es un flat en X, o sea W-X-Y).
+        cita: "Expanding Triangle 05:51–06:18"
+
+  doble_zigzag:
+    subondas: W(ABC)-X(cualquiera)-Y(ABC)
+    cita: "WXY 1 y 2"
+    reglas:
+      - id: WXY-D1
+        tipo: dura
+        regla: W e Y nunca contienen un WXY; son ABC. X puede ser cualquier corrección.
+        cita: "WXY1 00:52–01:44"
+      - id: WXY-D2
+        tipo: dura
+        regla: Y tiene que superar el extremo de W.
+        cita: "WXY2 00:38–00:46"
+      - id: WXY-G1
+        tipo: guia
+        regla: Retroceso de X sobre todo W. Cualquier Fibonacci hasta el 0.7; el golden pocket es común.
+        medida: ret(X,W)
+        comun: [[0.236, 0.786]]
+        poco_comun: [[0.786, 1.0]]
+        nota: Pappe dice 0.7; por DEC-1 el motor usa 0.786. Más profunda no mata (es warning, DEC-2) pero dispara WXY-X1.
+        cita: "WXY2 01:01–01:55"
+      - id: WXY-G2
+        tipo: guia
+        regla: Target de Y proyectando W desde el extremo de la corrección X (no desde su fin temporal).
+        medida: ext(Y,W)
+        comun: [[1.0, 1.236]]
+        poco_comun: [[0.618, 1.0]]
+        raro: [[1.618, 99]]
+        nota: En WXY, el 1.618 es más raro que en un ABC.
+        cita: "WXY1 06:04–07:13; WXY2 05:32–06:21"
+      - id: WXY-G3
+        tipo: guia
+        regla: Si X es un triángulo (solo el triángulo, no un combo que termine en triángulo), el target de Y pasa a ser 0.618 (como máximo 1.0).
+        medida: ext(Y,W)
+        comun: [[0.618, 0.618]]
+        poco_comun: [[0.618, 1.0]]
+        cita: "WXY2 03:22–04:10; WXYXZ 02:57–04:11"
+      - id: WXY-T1
+        tipo: tiempo
+        regla: Y dura entre 0.618 y 1.618 de W (ideal 1.0). X dura al menos 0.382 de W.
+        medidas:
+          - medida: tiempo(Y,W)
+            comun: [[0.618, 1.618]]
+          - medida: tiempo(X,W)
+            comun: [[0.382, 99]]
+        cita: "WXY2 00:00–00:29; WXYXZ 07:21–08:43"
+      - id: WXY-V1
+        tipo: volumen
+        regla: El volumen es caótico y no sirve. Ir por estructura y Fibonacci.
+        cita: "WXY2 06:41–09:20; WXYXZ 09:51–10:22"
+      - id: WXY-X1
+        tipo: expect
+        regla: Si X toca el 0.7 de W, un segundo zigzag se vuelve muy improbable. W e Y no deberían ser la misma estructura; si W fue zigzag, buscar en Y un flat o un triángulo. Pappe lo llama warning, no invalidación.
+        medida: ret(X,W) >= 0.786 (DEC-1, DEC-2)
+        cita: "WXY2 01:24–03:05; TT1 03:58–04:18; WXYXZ 01:38–02:13"
+      - id: WXY-X2
+        tipo: expect
+        regla: Un 3-3 que pasa el 0.7 no es ABC (no es 5-3) ni WXY (pasó el 0.7). Es un flat.
+        cita: "3.11 04:11–04:46"
+      - id: WXY-X3
+        tipo: expect
+        regla: Si Y llega al 1–1.236 de W, es un target de C/Y, no de onda 3 (la 3 va al 1.618).
+        cita: "WXY2 07:38–07:52"
+      - id: WXY-X4
+        tipo: expect
+        regla: Cuando lo que parecía 1-2 termina en ABC, puede ser solo W; prever X e Y antes de dar la corrección por terminada.
+        cita: "WXY1 02:05–04:45"
+
+  triple_zigzag:
+    rareza: no_preferido
+    nota: Pappe dice que en BTC lo vio una sola vez (mercado bajista 2021) y que no hay que forzarlo; después de un WXY, darlo por terminado.
+    cita: "WXYXZ"
+    reglas:
+      - id: WXZ-D1
+        tipo: dura
+        regla: Mismas reglas que el doble zigzag, para cada X.
+        cita: "WXYXZ 01:31–02:13"
+      - id: WXZ-G1
+        tipo: guia
+        regla: Z proyectando W desde el fin de la segunda X, al 1:1. El 0.618 solo es común si esa X es un triángulo.
+        medida: ext(Z,W)
+        comun: [[1.0, 1.0]]
+        raro: [[0.618, 0.618]]
+        cita: "WXYXZ 02:47–03:24"
+      - id: WXZ-G2
+        tipo: guia
+        regla: Área fuerte donde coinciden el 1:1 de W y el 1:1 de la A interna de Z proyectada desde su B.
+        cita: "WXYXZ 05:42–06:40"
+      - id: WXZ-T1
+        tipo: tiempo
+        regla: 'Las dos X son primas: tienden a durar y retroceder parecido.'
+        cita: "WXYXZ 06:48–07:13"
+
+expectativas_reetiquetado:
+  - id: EXP-B1
+    regla: Un retroceso que se completa en 0.382 (3 ondas) es más probable B (o X) que 2. Lo que sigue es C, no 3.
+    cita: "3.8 12:45–13:18; 3.9 00:03–00:34"
+  - id: EXP-B2
+    regla: Si lo que contabas como 2 pasa 0.786 (y más si toca 0.886), conviene contarlo como B. La C va a tomar el origen.
+    cita: "3.8 09:52–10:29; 3.1 04:28–04:43; 5.2 01:46–02:11"
+  - id: EXP-B3
+    regla: Una B suele durar más que una 2. Profunda y larga en tiempo, casi seguro es B.
+    cita: "3.9 03:51–05:22"
+  - id: EXP-C3
+    regla: C o 3. Si llega al 1–1.236, es C. Si va al 1.618 o más con volumen que crece durante el tramo, es 3. Si el volumen está solo al final, es C.
+    cita: "3.9 02:14–03:16; 11:07–11:42"
+  - id: EXP-T2
+    regla: 'Si aparece un triángulo donde contabas 2, no es 2: es B y viene C (con los targets de ZZ-G3).'
+    cita: "3.9 07:37–08:14; TT1 02:10–02:30"
+  - id: EXP-W4
+    regla: No tradear ondas 4 (largas, complejas, combinaciones). La onda 4 es la más común para triángulos.
+    cita: "3.8 05:05; 3.5 07:53–08:16; TT1 04:33–04:38"
+
+canales_kennedy:
+  cita: "4.x Canales Kennedy"
+  reglas:
+    - id: KEN-1
+      tipo: canal
+      nombre: Base channel
+      trazado: Línea del inicio de 1 al fin de 2; paralela por el fin de 1.
+      regla: La onda 3 tiene que salirse del canal. La 4 vuelve adentro, pero sin llegar a la banda opuesta.
+      cita: "Base 05:51–06:33; Trend 00:15–00:57"
+    - id: KEN-2
+      tipo: canal
+      nombre: Trend channel
+      trazado: Línea del fin de 1 al fin de 3; paralela por el fin de 2.
+      regla: La onda 4 tiene que salirse del canal (por debajo de la paralela que pasa por el fin de 2). Eso marca la zona de compra.
+      cita: "Trend 01:41–04:59"
+    - id: KEN-3
+      tipo: canal
+      nombre: End channel
+      trazado: Línea del fin de 2 al fin de 4; paralela por el fin de 3.
+      regla: La onda 5 termina en la mitad del canal opuesta a la de la 4. Si toca el techo, la salida es casi obligatoria.
+      cita: "End 01:00–05:08"
+
+herramientas_visuales:
+  nota: Pappe las presenta como herramientas de comportamiento, no de teoría. Se dibujan, pero no puntúan.
+  items:
+    - id: VIS-1
+      nombre: Abanico Fibonacci
+      uso: Sobre la primera corrección. Niveles 0.618–0.66, 0.75/0.786 y 0.886. La reacción en 0.886 anticipa que se van a tomar los altos.
+      cita: "5.2 00:15–05:43"
+    - id: VIS-2
+      nombre: Tridente (pitchfork)
+      uso: Ondas 3 y 5 en macro, en escala logarítmica. Importa la línea media.
+      cita: "5.1 04:14–08:57"
+    - id: VIS-3
+      nombre: Círculos Fibonacci
+      uso: Sobre toda la 3 o la 4, para ver zonas de reacción.
+      cita: "5.2 09:48–11:21"
+
+decisiones:
+  # Tomadas por el usuario el 2026-12-17. Cambian cómo el motor aplica las reglas.
+  - id: DEC-1
+    tema: Qué significa el 0.7 de X.
+    decision: "Se usa 0.786. En el motor, ret(X,W) >= 0.786 activa WXY-X1."
+  - id: DEC-2
+    tema: X en 0.786 seguido de Y en zigzag.
+    decision: Penalización fuerte, no muerte. Suben el flat o triángulo en Y y el flat mayor.
+  - id: DEC-3
+    tema: Escala de Fibonacci de precio.
+    decision: Logarítmica en 1d y 1w; lineal en 4h o menos. Cada escenario muestra la escala usada.
+  - id: DEC-4
+    tema: Estructuras con rareza no_preferido o raro (diagonal expansiva, triángulos expansivo, de barrera y running, triple zigzag).
+    decision: Solo aparecen si ningún conteo simple sobrevive, con la etiqueta RARO.
